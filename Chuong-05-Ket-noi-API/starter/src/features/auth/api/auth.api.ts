@@ -7,9 +7,10 @@ export const authApi = {
   // TODO(ch5-T5): POST /api/auth/login với body { email, password }.
   //   Kiểm tra res.data bằng tokenResponseSchema, trả về accessToken.
   //   (refresh token server tự đặt vào cookie httpOnly — JS không đọc được, không cần xử lý)
-  async login(body: LoginRequestDto): Promise<string> {
-    void body
-    throw new Error('TODO(ch5-T5): viết authApi.login')
+  async login(body: LoginRequestDto): Promise<string>
+  {
+    const res = await httpClient.post('/api/auth/login', body)
+    return parseResponse(tokenResponseSchema, res.data).accessToken
   },
 
   async register(body: RegisterRequestDto): Promise<Member> {
@@ -28,7 +29,9 @@ export const authApi = {
   },
 
   // TODO(ch5-T5): GET /api/members/me → parseResponse(memberDtoSchema, …) → toMember
-  async me(): Promise<Member> {
-    throw new Error('TODO(ch5-T5): viết authApi.me')
+  async me(): Promise<Member>
+  {
+    const res = await httpClient.get('/api/members/me')
+    return toMember(parseResponse(memberDtoSchema, res.data))
   },
 }

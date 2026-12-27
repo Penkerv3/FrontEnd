@@ -1,8 +1,11 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { applyServerErrors } from '../../../shared/lib/form-errors'
 import { Button } from '../../../shared/ui/Button'
 import { FormField, inputClass } from '../../../shared/ui/FormField'
 import type { Club } from '../../clubs/model/club'
-import type { EventFormInput, EventFormValues } from '../model/event-form.schema'
+import { eventFormSchema, type EventFormInput, type EventFormValues } from '../model/event-form.schema'
+import { eventFormFieldFromDto } from '../model/event.mapper'
 
 type EventFormProps = {
   clubs: Club[]
@@ -21,23 +24,34 @@ const emptyValues: EventFormInput = {
   capacity: Number.NaN,
 }
 
-export function EventForm({ clubs, defaultValues = emptyValues, submitLabel, lockClub = false, onSubmit }: EventFormProps) {
+export function EventForm({ clubs, defaultValues = emptyValues, submitLabel, lockClub = false, onSubmit }: EventFormProps)
+{
   // 3 generic: kiểu nhập (input), context, kiểu sau khi Zod kiểm tra (output)
   // TODO(ch5-T6): thêm resolver: zodResolver(eventFormSchema) (import từ '@hookform/resolvers/zod')
   //   để Zod kiểm tra form và đổi startAt (chuỗi) → Date trước khi gọi onSubmit.
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<EventFormInput, unknown, EventFormValues>({
+    resolver: zodResolver(eventFormSchema),
     defaultValues,
   })
 
-  const submit = handleSubmit(async (values) => {
+  const submit = handleSubmit(async (values) =>
+  {
     // TODO(ch5-T6): bọc try/catch. Lỗi server → applyServerErrors(error, setError, eventFormFieldFromDto)
     //   (400 → lỗi hiện dưới đúng ô, vd. "name" của server là ô "title"; 409 → toast; lỗi khác → errors.root.server)
     // Test: EventForm.test.tsx
-    await onSubmit(values)
+    try
+    {
+      await onSubmit(values)
+    }
+    catch (error)
+    {
+      applyServerErrors(error, setError, eventFormFieldFromDto)
+    }
   })
 
   return (

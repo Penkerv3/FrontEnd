@@ -40,11 +40,24 @@ export function useCurrentMember() {
 //   3. member = await authApi.me(); useAuthStore.getState().setSession(token, member); return member
 //   4. /me lỗi thì clear() store rồi ném lỗi tiếp
 // Test: use-auth.test.tsx
-export function useLogin() {
+export function useLogin()
+{
   return useMutation({
-    mutationFn: async (values: LoginValues): Promise<Member> => {
-      void values
-      throw new Error('TODO(ch5-T5): viết useLogin')
+    mutationFn: async (values: LoginValues): Promise<Member> =>
+    {
+      const token = await authApi.login(values)
+      useAuthStore.getState().setToken(token)
+      try
+      {
+        const member = await authApi.me()
+        useAuthStore.getState().setSession(token, member)
+        return member
+      }
+      catch (error)
+      {
+        useAuthStore.getState().clear()
+        throw error
+      }
     },
   })
 }
