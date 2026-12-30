@@ -28,10 +28,49 @@ function safeRedirect(value: FormDataEntryValue | null): string {
 //  3. (await cookies()).set(TOKEN_COOKIE, accessToken, { httpOnly: true, sameSite: 'lax',
 //     secure: process.env.NODE_ENV === 'production', path: '/', expires: decodeSession(accessToken)?.expiresAt })
 //  4. redirect(safeRedirect(formData.get('redirect'))) — đặt NGOÀI try/catch vì redirect() "ném" để điều hướng
-export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  void [formData, cookies, redirect, z, isApiError, serverFetch, tokenResponseSchema, loginSchema, decodeSession, TOKEN_COOKIE, safeRedirect]
-  return { message: 'TODO(ch6-T4): viết loginAction' }
+export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState>
+{
+  const input = { email: String(formData.get('email') ?? ''), password: String(formData.get('password') ?? '') }
+  const parsed = loginSchema.safeParse(input)
+  if (!parsed.success)
+  {
+    const errors = z.flattenError(parsed.error).fieldErrors
+    return {
+      fieldErrors: { email: errors.email?.[0], password: errors.password?.[0] },
+      values: { email: input.email },
+    }
+  }
+
+  let accessToken: string
+  try
+  {
+    ;({ accessToken } = await serverFetch('/api/auth/login', tokenResponseSchema, { method: 'POST', body: parsed.data }))
+  }
+  catch (error)
+  {
+    return {
+      message: isApiError(error) ? error.message : 'Không đăng nhập được, thử lại sau.',
+      values: { email: input.email },
+    }
+  }
+
+  const session = decodeSession(accessToken)
+  const cookieStore = await cookies()
+  cookieStore.set(TOKEN_COOKIE, accessToken, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    expires: session?.expiresAt,
+  })
+
+  redirect(safeRedirect(formData.get('redirect')))
 }
 
 // TODO(ch6-T4): xoá cookie TOKEN_COOKIE rồi redirect('/')
-export async function logoutAction(): Promise<void> {}
+export async function logoutAction(): Promise<void>
+{
+  const cookieStore = await cookies()
+  cookieStore.delete(TOKEN_COOKIE)
+  redirect('/')
+}

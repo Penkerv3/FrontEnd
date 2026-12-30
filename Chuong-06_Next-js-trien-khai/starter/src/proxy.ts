@@ -9,8 +9,23 @@ import { decodeSession, TOKEN_COOKIE } from './features/auth/session'
 //  - chưa đăng nhập → NextResponse.redirect tới /login?redirect=<pathname + search>
 //  - /admin/* mà role khác 'Admin' → NextResponse.rewrite(new URL('/forbidden', request.url))
 //  - còn lại → NextResponse.next()
-export function proxy(request: NextRequest) {
-  void [request, decodeSession, TOKEN_COOKIE]
+export function proxy(request: NextRequest)
+{
+  const session = decodeSession(request.cookies.get(TOKEN_COOKIE)?.value, Date.now())
+  const { pathname, search } = request.nextUrl
+
+  if (!session)
+  {
+    const login = new URL('/login', request.url)
+    login.searchParams.set('redirect', pathname + search)
+    return NextResponse.redirect(login)
+  }
+
+  if (pathname.startsWith('/admin') && session.role !== 'Admin')
+  {
+    return NextResponse.rewrite(new URL('/forbidden', request.url))
+  }
+
   return NextResponse.next()
 }
 
